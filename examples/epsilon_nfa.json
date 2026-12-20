@@ -1,0 +1,1 @@
+{"states":["s","a","b","f"],"alphabet":["a","b"],"start":"s","finals":["f"],"transitions":{"s":{"": ["a","b"]},"a":{"a":["f"]},"b":{"b":["f"]}}}

@@ -1,0 +1,1 @@
+{"states":["q0","q1","q2"],"alphabet":["a","b"],"start":"q0","finals":["q2"],"transitions":{"q0":{"a":["q0","q1"],"b":["q0"]},"q1":{"b":["q2"]}}}
