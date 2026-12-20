@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Граф переходов</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; color: #172b3a; background: #f3f5f6; font-family: system-ui, sans-serif; }
+header { padding: 18px 24px; background: white; border-bottom: 1px solid #dce2e6; }
+h1 { margin: 0 0 6px; font-size: 22px; }
+.summary { margin: 0; color: #526471; font-size: 14px; }
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 24px; }
+button { padding: 9px 14px; background: white; border: 1px solid #b7c5ce; border-radius: 6px; color: inherit; font: inherit; cursor: pointer; }
+button:hover { background: #e5eef3; }
+button:focus-visible { outline: 3px solid #197c9a; outline-offset: 2px; }
+#zoom { min-width: 62px; text-align: center; font-variant-numeric: tabular-nums; }
+#canvas { height: calc(100dvh - 220px); min-height: 360px; margin: 0 24px; background: white; border: 1px solid #dce2e6; border-radius: 10px; overflow: hidden; }
+svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; }
+svg.dragging { cursor: grabbing; }
+footer { padding: 12px 24px; color: #526471; font-size: 13px; }
+footer p { margin: 4px 0; }
+@media (max-width: 600px) { header { padding: 14px; } .toolbar { padding: 10px 14px; } #canvas { margin: 0 14px; } footer { padding: 10px 14px; } }
+@media print { .toolbar { display: none; } #canvas { height: 75vh; border: 0; } }
+</style>
+</head>
+<body>
+<header><h1>Граф переходов</h1><p class="summary">__SUMMARY__</p></header>
+<div class="toolbar" role="toolbar" aria-label="Управление графом">
+<button id="minus" aria-label="Уменьшить масштаб">−</button>
+<output id="zoom" aria-live="polite">100%</output>
+<button id="plus" aria-label="Увеличить масштаб">+</button>
+<button id="fit">Показать целиком</button>
+<button id="download">Сохранить SVG</button>
+</div>
+<main id="canvas">__SVG__</main>
+<footer><p>Колесо мыши — масштаб. Перетаскивание — перемещение. Двойной щелчок — показать целиком.</p>
+<p>Стрелка извне — начальное состояние. Двойной круг — допускающее состояние. ε — пустой переход.</p></footer>
+<script>
+const svg = document.querySelector('svg');
+const original = Array.from(svg.viewBox.baseVal ? [svg.viewBox.baseVal.x, svg.viewBox.baseVal.y, svg.viewBox.baseVal.width, svg.viewBox.baseVal.height] : [0, 0, 600, 600]);
+let view = [...original];
+let drag = null;
+function render() {
+    svg.setAttribute('viewBox', view.join(' '));
+    document.querySelector('#zoom').textContent = Math.round(original[2] / view[2] * 100) + '%';
+}
+function fit() {
+    view = [...original];
+    render();
+}
+function zoom(factor, point) {
+    const scale = original[2] / (view[2] * factor);
+    if (scale < 0.2 || scale > 12) return;
+    const center = point || {x: view[0] + view[2] / 2, y: view[1] + view[3] / 2};
+    view = [center.x + (view[0] - center.x) * factor,
+            center.y + (view[1] - center.y) * factor, view[2] * factor, view[3] * factor];
+    render();
+}
+function point(event) {
+    return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+}
+document.querySelector('#plus').addEventListener('click', () => zoom(0.8));
+document.querySelector('#minus').addEventListener('click', () => zoom(1.25));
+document.querySelector('#fit').addEventListener('click', fit);
+svg.addEventListener('dblclick', fit);
+svg.addEventListener('wheel', event => {
+    event.preventDefault();
+    zoom(event.deltaY < 0 ? 0.9 : 1.1, point(event));
+}, {passive: false});
+svg.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || drag) return;
+    drag = {id: event.pointerId, point: point(event)};
+    svg.setPointerCapture(event.pointerId);
+    svg.classList.add('dragging');
+});
+svg.addEventListener('pointermove', event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const current = point(event);
+    view[0] += drag.point.x - current.x;
+    view[1] += drag.point.y - current.y;
+    render();
+});
+function stopDrag(event) {
+    if (!drag || drag.id !== event.pointerId) return;
+    drag = null;
+    svg.classList.remove('dragging');
+}
+svg.addEventListener('pointerup', stopDrag);
+svg.addEventListener('pointercancel', stopDrag);
+svg.addEventListener('lostpointercapture', stopDrag);
+document.querySelector('#download').addEventListener('click', () => {
+    const copy = svg.cloneNode(true);
+    copy.setAttribute('viewBox', original.join(' '));
+    copy.setAttribute('width', original[2]);
+    copy.setAttribute('height', original[3]);
+    copy.removeAttribute('class');
+    const blob = new Blob([new XMLSerializer().serializeToString(copy)], {type: 'image/svg+xml;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = document.title.replace(/[^\p{L}\p{N}_-]/gu, '_') + '.svg';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+</script>
+</body>
+</html>

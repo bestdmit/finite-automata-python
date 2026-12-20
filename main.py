@@ -5,6 +5,7 @@ import sys
 if sys.version_info < (3, 10):
     raise SystemExit("Для запуска нужен Python 3.10 или новее. Установите его с python.org.")
 
+from datetime import datetime
 from pathlib import Path
 from automata import Automaton, load, determinize, minimize
 from graph import draw_graph
@@ -61,7 +62,7 @@ def main():
     history = []
     print('Конечные автоматы • Python 3.10+\nОтносительные пути отсчитываются от папки программы.')
     while True:
-        print('\n1 — Загрузить пример\n2 — Ввести автомат вручную\n3 — Загрузить JSON\n4 — Показать автомат\n5 — Детерминизация НКА → ДКА\n6 — Минимизация ДКА\n7 — Построить граф текущего автомата\n8 — Проверить слово\n9 — Сохранить автомат в JSON\n10 — Показать шаги последнего преобразования\n0 — Выход')
+        print('\n1 — Загрузить пример\n2 — Ввести автомат вручную\n3 — Загрузить JSON\n4 — Показать автомат\n5 — Детерминизация НКА → ДКА\n6 — Минимизация ДКА\n7 — Открыть граф в браузере (масштаб и сохранение SVG)\n8 — Проверить слово\n9 — Сохранить автомат в JSON\n10 — Показать шаги последнего преобразования\n0 — Выход')
         try:
             choice = input('Ваш выбор: ').strip()
             if choice == '0':
@@ -100,7 +101,9 @@ def main():
             elif choice == '7':
                 folder = BASE / 'results'
                 folder.mkdir(exist_ok=True)
-                print('Граф сохранён:', draw_graph(current, folder / 'graph.html'))
+                filename = 'graph_' + datetime.now().strftime('%Y%m%d_%H%M%S_%f') + '.html'
+                print('Граф сохранён:', draw_graph(current, folder / filename))
+                print('В браузере доступны масштаб, перемещение и сохранение SVG.')
             elif choice == '8':
                 if all(len(s) == 1 for s in current.alphabet):
                     word = list(input('Слово (Enter — пустое): '))

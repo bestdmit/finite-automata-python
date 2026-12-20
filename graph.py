@@ -16,6 +16,7 @@ def draw_graph(automaton, path, open_browser=True):
                  for i, q in enumerate(automaton.states)}
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" '
              'role="img" aria-label="Граф переходов конечного автомата">',
+             '<style>text{font-family:Arial,sans-serif;font-size:14px}.edge{paint-order:stroke;stroke:white;stroke-width:5px;stroke-linejoin:round}</style>',
              '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" '
              'markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
              '<path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker></defs>']
@@ -52,10 +53,9 @@ def draw_graph(automaton, path, open_browser=True):
     x, y = positions[automaton.start]
     parts.append(f'<path d="M {x} {y-70} L {x} {y-31}" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>')
     parts.append('</svg>')
-    document = '<!doctype html><html lang="ru"><meta charset="utf-8"><title>Граф автомата</title>'
-    document += '<style>body{font-family:Arial,sans-serif;margin:24px;color:#1e293b}svg{width:100%;min-width:650px}text{font-size:14px}.edge{paint-order:stroke;stroke:white;stroke-width:5px;stroke-linejoin:round}main{overflow:auto}</style>'
-    document += '<h1>Граф переходов</h1><p>Стрелка извне — начальное состояние. Двойной круг — допускающее состояние. ε — пустой переход.</p><main>'
-    document += ''.join(parts) + '</main></html>'
+    template = Path(__file__).with_name('graph_viewer.html').read_text(encoding='utf-8-sig')
+    summary = f"Состояний: {count} · Начальное: {automaton.start} · Допускающие: {', '.join(sorted(automaton.finals)) or 'нет'}"
+    document = template.replace('__SUMMARY__', escape(summary)).replace('__SVG__', ''.join(parts))
     path = Path(path).resolve()
     path.write_text(document, encoding='utf-8')
     if open_browser:
